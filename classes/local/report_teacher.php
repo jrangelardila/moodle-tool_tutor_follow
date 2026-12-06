@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Dynamic form to edit a generated report.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -25,6 +25,8 @@
 
 namespace tool_tutor_follow\local;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . '/../../lib.php');
 
 use context;
@@ -33,8 +35,9 @@ use core_form\dynamic_form;
 use moodle_url;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Dynamic form to edit a generated report.
+ */
 class report_teacher extends dynamic_form
 {
     /**
@@ -63,16 +66,16 @@ class report_teacher extends dynamic_form
     private $lasupdated;
 
     /**
-     * Opciones del desplegable de estado.
+     * Options of the status drop-down.
      *
-     * Antes se armaban en un __construct() propio, pero Moodle 5.2 declaro
-     * core_form\dynamic_form::__construct() como final: sobrescribirlo hacia que la clase
-     * ni siquiera se pudiera cargar ("Cannot override final method"). El constructor del
-     * padre llama a definition(), asi que inicializarlas ahi cubre lo mismo.
+     * They used to be built in a custom __construct(), but Moodle 5.2 declared
+     * core_form\dynamic_form::__construct() as final: overriding it meant the class could
+     * not even be loaded ("Cannot override final method"). The parent constructor calls
+     * definition(), so initialising them there covers the same thing.
      *
-     * El noveno parametro $type que tenia aquel constructor tampoco hacia falta: el
-     * formulario se abre siempre como ModalForm desde JS, con los ocho argumentos
-     * estandar, y definition() ya lee el tipo de optional_param('type').
+     * The ninth parameter $type of that constructor was not needed either: the form is
+     * always opened as a ModalForm from JS, with the eight standard arguments, and
+     * definition() already reads the type from optional_param('type').
      *
      * @return void
      * @throws \coding_exception
@@ -96,9 +99,18 @@ class report_teacher extends dynamic_form
         return \context_system::instance();
     }
 
+    /**
+     * Only users who can use the tool may load, create, edit or delete reports.
+     *
+     * The form is reachable by any logged in user through the core_form_dynamic_form web service,
+     * so this check is the only barrier: it runs before the form definition, which lists teachers.
+     *
+     * @return void
+     * @throws \required_capability_exception
+     */
     protected function check_access_for_dynamic_submission(): void
     {
-        // TODO: Implement check_access_for_dynamic_submission() method.
+        require_capability('tool/tutor_follow:view', $this->get_context_for_dynamic_submission());
     }
 
     /**
@@ -154,7 +166,6 @@ class report_teacher extends dynamic_form
     {
         // TODO: Implement set_data_for_dynamic_submission() method.
     }
-
 
     /**
      * Return url
@@ -257,7 +268,8 @@ class report_teacher extends dynamic_form
 
         $data = json_decode(tool_tutor_follow_get_data('json_user_data', 'data_user'));
         $values = [];
-        foreach ($data->users as $user) {
+        // Without the teachers JSON (before the task first runs) the list stays empty.
+        foreach ($data->users ?? [] as $user) {
             $values[$user->id] = $user->firstname . " " . $user->lastname . " " . $user->idnumber . " " . $user->email;
         }
         $values[0] = "";

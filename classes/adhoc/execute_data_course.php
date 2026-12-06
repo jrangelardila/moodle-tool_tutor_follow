@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Ad hoc task that collects the grading data of one course.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -25,12 +25,12 @@
 
 namespace tool_tutor_follow\adhoc;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . "/../../../../../lib/grade/grade_item.php");
 require_once($CFG->libdir . '/gradelib.php');
 require_once(__DIR__ . "/../../lib.php");
 require_once($CFG->libdir . '/filelib.php');
-
-defined('MOODLE_INTERNAL') || die();
 
 use context_module;
 use core\task\adhoc_task;
@@ -39,6 +39,9 @@ use moodle_url;
 use stdClass;
 use tool_tutor_follow\task\data_user_tutor;
 
+/**
+ * Ad hoc task that collects the grading data of one course.
+ */
 class execute_data_course extends adhoc_task
 {
     private $total_assignments = 0;
@@ -46,12 +49,12 @@ class execute_data_course extends adhoc_task
     private $total_grades = 0;
     private $total_pending_grades = 0;
 
-    /** @var array|null Ids de matriculados activos del curso, resueltos una sola vez. */
+    /** @var array|null Ids of the course's active enrolments, resolved only once. */
     private $activeuserids = null;
 
     /**
-     * Ids de los usuarios con matrícula activa en el curso.
-     * @return array Lista de userids.
+     * Ids of the users with an active enrolment in the course.
+     * @return array List of userids.
      * @throws \dml_exception
      */
     private function get_active_userids(): array
@@ -78,10 +81,10 @@ class execute_data_course extends adhoc_task
     }
 
     /**
-     * Parametros SQL
+     * SQL parameters
      *
-     * @param string $prefix Prefijo de los parámetros nombrados.
-     * @return array [fragmento SQL, parámetros]
+     * @param string $prefix Prefix of the named parameters.
+     * @return array [SQL fragment, parameters]
      * @throws \dml_exception
      */
     private function get_active_users_sql(string $prefix = 'au'): array
@@ -112,11 +115,10 @@ class execute_data_course extends adhoc_task
         $sql = "
     SELECT f.*
     FROM {forum} f
-    LEFT JOIN {grade_items} gi ON gi.iteminstance = f.id 
-    WHERE f.course = :courseid AND gi.itemmodule = 'forum'
+    WHERE f.course = :courseid
+      AND (f.assessed > 0 OR f.grade_forum != 0)
 ";
         $forums = $DB->get_records_sql($sql, ['courseid' => $course->id]);
-
 
         mtrace("Get assigns...");
         $assigns = $DB->get_records('assign', ['course' => $course->id]);
@@ -160,10 +162,7 @@ class execute_data_course extends adhoc_task
     {
         global $DB;
 
-        $record = $DB->get_record("tool_tutor_follow", [
-            'instance_id' => $this->get_custom_data()->id,
-            'type' => data_user_tutor::DATA_TYPE['COURSE'],
-        ]);
+        $record = data_user_tutor::get_course_record((int)$this->get_custom_data()->id);
 
         if ($record) {
             $record->datajson = base64_encode(json_encode($data));
@@ -264,10 +263,10 @@ class execute_data_course extends adhoc_task
      * @throws \coding_exception
      */
     /**
-     * Notas finales por usuario del módulo. Para foros combina los DOS grade
-     * items (valoraciones = itemnumber 0, foro completo = 1) tomando por usuario
-     * la nota positiva (la mayor si tuviera en ambos), de modo que estadísticas y
-     * listado de calificaciones no dependan de un único item elegido por un CASE.
+     * Final grades per user for the module. For forums it combines BOTH grade
+     * items (ratings = itemnumber 0, whole forum = 1), taking for each user the
+     * positive grade (the higher one if there is a grade in both), so that the
+     * statistics and the grades list do not depend on a single item chosen by a CASE.
      *
      * @param string $type
      * @param \stdClass $cm
@@ -276,9 +275,9 @@ class execute_data_course extends adhoc_task
     private function get_module_final_grades(string $type, $cm): array
     {
         $itemnumbers = ($type === 'forum') ? [0, 1] : [0];
-        // get_final() devuelve toda la libreta del item, incluidas las notas de
-        // matrículas suspendidas; se descartan aquí para que estadísticas y
-        // listado de calificaciones sólo reflejen a los matriculados activos.
+        // get_final() returns the whole gradebook of the item, including grades of
+        // suspended enrolments; they are discarded here so that the statistics and
+        // the grades list only reflect active enrolments.
         $active = array_flip($this->get_active_userids());
         $merged = [];
         foreach ($itemnumbers as $itemnumber) {
@@ -292,7 +291,7 @@ class execute_data_course extends adhoc_task
                 continue;
             }
             foreach ($grade_item->get_final() as $userid => $grade_data) {
-                // is_null y no empty(): una nota de 0 es una nota.
+                // is_null and not empty(): a grade of 0 is still a grade.
                 if (is_null($grade_data->finalgrade) || !isset($active[$userid])) {
                     continue;
                 }
@@ -357,6 +356,10 @@ class execute_data_course extends adhoc_task
 
         $this->total_assignments += $assign->total_submissions;
 
+        // A submission counts as graded if it has a grade in the module or in the
+        // gradebook: grading from the gradebook does not write to assign_grades.
+        // It is counted over the same population as total_submissions so that
+        // pending_grades is still the difference.
         $assign->graded_submissions = $DB->count_records_sql("
             SELECT COUNT(*)
               FROM {assign_submission} asub
@@ -554,60 +557,62 @@ class execute_data_course extends adhoc_task
         foreach ($grades as $userid => $grade_data) {
             if (!is_null($grade_data->finalgrade)) {
                 $info = new stdClass();
+                $context = context_module::instance($cm->id);
 
                 $user = $DB->get_record('user', ['id' => $userid]);
-                $url = new moodle_url('/user/profile.php', array('id' => $user->id));
-
-                $info->user = fullname($user);
-                $info->user_url = $url->out();
+                $info->user = $user ? fullname($user) : '';
+                $info->user_url = $user ? (new moodle_url('/user/profile.php', ['id' => $user->id]))->out() : '';
 
                 $info->userid = $userid;
                 $info->grade = round($grade_data->finalgrade, 1);
 
                 $info->timemodified = $grade_data->timemodified;
 
-                $user = $DB->get_record('user', ['id' => $grade_data->usermodified]);
-                $url = new moodle_url('/user/profile.php', array('id' => $user->id));
-                $info->usermodified = fullname($user);
-                $info->usermodified_url = $url->out();
+                // Who graded. usermodified can be empty (synchronised or imported grade).
+                $grader = $grade_data->usermodified ? $DB->get_record('user', ['id' => $grade_data->usermodified]) : false;
+                $info->usermodified = $grader ? fullname($grader) : '';
+                $info->usermodified_url = $grader ? (new moodle_url('/user/profile.php', ['id' => $grader->id]))->out() : '';
+
+                $info->feedbak = '';
 
                 if ($type == 'assign') {
-                    $submission = $DB->get_record('assign_submission', [
+                    // With reopened attempts there are several 'submitted' rows: keep the first attempt,
+                    // the row the report has always used (dates, end time filter and timeline depend on it).
+                    $submissions = $DB->get_records('assign_submission', [
                         'assignment' => $cm->instance,
                         'userid' => $userid,
-                        'status' => 'submitted'
-                    ], 'timemodified');
-                    $info->time_created_assign = $submission->timemodified;
+                        'status' => 'submitted',
+                    ], 'attemptnumber ASC, id ASC', 'id, timemodified', 0, 1);
+                    $submission = reset($submissions);
+                    $info->time_created_assign = $submission ? $submission->timemodified : 0;
                     if ($info->time_created_assign == 0) {
                         $info->time_created_message_assign = get_string('no_submission', 'tool_tutor_follow');
                     }
-                    //fedback
-                    $context = context_module::instance($cm->id);
                     $feedback = format_text($grade_data->feedback, $grade_data->feedbackformat, ['context' => $context]);
                     $info->feedbak = file_rewrite_pluginfile_urls($feedback, 'pluginfile.php', $context->id,
                         'grade', 'feedback', $grade_data->id);
                 } elseif ($type == 'forum') {
-                    $discuss = $DB->get_record('forum_discussions', [
+                    $discussions = $DB->get_records('forum_discussions', [
                         'forum' => $cm->instance,
-                        'userid' => $userid
-                    ]);
-                    $post = $DB->get_record('forum_posts', [
-                        'id' => $discuss->firstpost,
-                    ]);
-                    $info->time_created_forum = $post->created;
+                        'userid' => $userid,
+                    ], 'id ASC', 'id, firstpost', 0, 1);
+                    $discuss = reset($discussions);
+                    $post = $discuss ? $DB->get_record('forum_posts', ['id' => $discuss->firstpost], 'id, created') : false;
+                    $info->time_created_forum = $post ? $post->created : 0;
                     if ($info->time_created_forum == 0) {
                         $info->time_created_message_forum = get_string('no_submission', 'tool_tutor_follow');
                     }
-                    //Feedback for forums
-                    $post_teacher = $DB->get_record('forum_posts', [
-                        'discussion' => $discuss->id,
-                        'userid' => $grade_data->usermodified
-                    ]);
-                    if ($info->feedbak == "") {
-                        $context = context_module::instance($cm->id);
-                        $feedbak = format_text($post_teacher->message, FORMAT_HTML, ['context' => $context]);
-                        $info->feedbak = file_rewrite_pluginfile_urls($feedbak, 'pluginfile.php', $context->id,
-                            'mod_forum', 'post', $post_teacher->id);
+                    if ($discuss && $grader) {
+                        $replies = $DB->get_records('forum_posts', [
+                            'discussion' => $discuss->id,
+                            'userid' => $grader->id,
+                        ], 'id ASC', 'id, message, messageformat', 0, 1);
+                        $post_teacher = reset($replies);
+                        if ($post_teacher) {
+                            $feedbak = format_text($post_teacher->message, $post_teacher->messageformat, ['context' => $context]);
+                            $info->feedbak = file_rewrite_pluginfile_urls($feedbak, 'pluginfile.php', $context->id,
+                                'mod_forum', 'post', $post_teacher->id);
+                        }
                     }
                 }
 

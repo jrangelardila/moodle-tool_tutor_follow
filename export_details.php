@@ -49,10 +49,7 @@ $is_user_view = !empty($userid);
 $all_activities = [];
 
 if ($courseid) {
-    $rec = $DB->get_record('tool_tutor_follow', [
-        'instance_id' => $courseid,
-        'type'        => data_user_tutor::DATA_TYPE['COURSE'],
-    ]);
+    $rec = data_user_tutor::get_course_record((int)$courseid);
     if ($rec) {
         $info = json_decode(base64_decode($rec->datajson));
         $all_activities[] = [
@@ -70,10 +67,7 @@ if ($courseid) {
                 continue;
             }
             foreach ($u->cursos as $course) {
-                $rec = $DB->get_record('tool_tutor_follow', [
-                    'instance_id' => $course->id,
-                    'type'        => data_user_tutor::DATA_TYPE['COURSE'],
-                ]);
+                $rec = data_user_tutor::get_course_record((int)$course->id);
                 if (!$rec) {
                     continue;
                 }

@@ -1,0 +1,216 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_tutor_follow/dashboard
+
+    @package   tool_tutor_follow
+    @copyright 2026 Jhon Rangel <jrangelardila@gmail.com>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Landing dashboard of the teachers follow-up tool. Indicators are rendered here; charts and the
+    interactive tables are drawn by tool_tutor_follow/dashboard from the JSON at the end.
+
+    Example context (json):
+    {
+        "uniqid": "tfd1", "lastrun": "Data from the last run", "categories": [], "hascategories": false,
+        "action": "#", "reseturl": "#", "empty": false, "nodata": false, "inactivitydays": 8,
+        "tiles": [{"key": "teachers", "label": "Teachers", "value": "29", "hint": "in 38 courses",
+                   "icon": "fa-chalkboard-user", "status": "good", "statuslabel": "Good", "statusicon": "fa-circle-check"} ],
+        "export": {"action": "#", "params": [], "datasets": [], "formats": [], "workbooks": [], "hasworkbooks": false},
+        "json": "{}"
+    }
+}}
+<div class="tfd" id="{{uniqid}}" data-region="tutor-dashboard" data-bs-theme="light">
+
+    <div class="tfd-toolbar">
+        <div class="tfd-heading">
+            <span class="tfd-eyebrow"><i class="fa fa-chart-line" aria-hidden="true"></i>{{#str}} dash_eyebrow, tool_tutor_follow {{/str}}</span>
+            <h3 class="tfd-title">{{#str}} dash_title, tool_tutor_follow {{/str}}</h3>
+            <p class="tfd-generated">{{lastrun}}</p>
+        </div>
+        <div class="tfd-actions">
+            <div class="tfd-menu" data-region="export-menu">
+                <button type="button" class="tfd-btn tfd-btn-primary" data-action="toggle-menu"
+                        aria-expanded="false" aria-controls="{{uniqid}}-export" aria-haspopup="true">
+                    <i class="fa fa-download" aria-hidden="true"></i>{{#str}} dash_export, tool_tutor_follow {{/str}}
+                    <i class="fa fa-chevron-down tfd-caret" aria-hidden="true"></i>
+                </button>
+                <div class="tfd-popover" id="{{uniqid}}-export" data-region="popover" hidden>
+                    {{#export}}
+                    {{#hasworkbooks}}
+                    <p class="tfd-popover-title">{{#str}} dash_export_quick, tool_tutor_follow {{/str}}</p>
+                    <div class="tfd-popover-list">
+                        {{#workbooks}}
+                        <a class="tfd-popover-item" href="{{url}}" data-action="export-link">
+                            <i class="fa fa-file-excel" aria-hidden="true"></i><span>{{label}}</span>
+                        </a>
+                        {{/workbooks}}
+                    </div>
+                    <hr class="tfd-sep">
+                    {{/hasworkbooks}}
+                    <form class="tfd-export-form" method="get" action="{{action}}" data-region="export-form">
+                        {{#params}}<input type="hidden" name="{{name}}" value="{{value}}">{{/params}}
+                        <p class="tfd-popover-title">{{#str}} dash_export_custom, tool_tutor_follow {{/str}}</p>
+                        <label class="tfd-label" for="{{uniqid}}-dataset">{{#str}} dash_export_dataset, tool_tutor_follow {{/str}}</label>
+                        <select class="form-select form-select-sm" id="{{uniqid}}-dataset" name="dataset" data-region="dataset">
+                            {{#datasets}}<option value="{{key}}" data-description="{{description}}">{{label}}</option>{{/datasets}}
+                        </select>
+                        <p class="tfd-help" data-region="dataset-help" aria-live="polite"></p>
+                        <label class="tfd-label" for="{{uniqid}}-format">{{#str}} dash_export_format, tool_tutor_follow {{/str}}</label>
+                        <select class="form-select form-select-sm" id="{{uniqid}}-format" name="format">
+                            {{#formats}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/formats}}
+                        </select>
+                        <button type="submit" class="tfd-btn tfd-btn-primary w-100 mt-3">
+                            <i class="fa fa-download" aria-hidden="true"></i>{{#str}} dash_export_download, tool_tutor_follow {{/str}}
+                        </button>
+                    </form>
+                    {{/export}}
+                    <hr class="tfd-sep">
+                    <button type="button" class="tfd-popover-item" data-action="print">
+                        <i class="fa fa-print" aria-hidden="true"></i><span>{{#str}} dash_print, tool_tutor_follow {{/str}}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{#hascategories}}
+    <form class="tfd-filters" method="get" action="{{action}}" data-region="filters">
+        <input type="hidden" name="i" value="0">
+        <label class="tfd-filter-label" for="{{uniqid}}-category">{{#str}} dash_filter_category, tool_tutor_follow {{/str}}</label>
+        <select class="form-select form-select-sm" id="{{uniqid}}-category" name="categoryid" data-region="category">
+            <option value="0">{{#str}} dash_allcategories, tool_tutor_follow {{/str}}</option>
+            {{#categories}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/categories}}
+        </select>
+        <noscript><button type="submit" class="tfd-btn tfd-btn-secondary">{{#str}} dash_apply, tool_tutor_follow {{/str}}</button></noscript>
+    </form>
+    {{/hascategories}}
+
+    {{#empty}}
+    <div class="tfd-card tfd-empty" role="status">
+        <div class="tfd-empty-icon" aria-hidden="true"><i class="fa fa-chart-column"></i></div>
+        <h3>{{#str}} dash_empty_title, tool_tutor_follow {{/str}}</h3>
+        <p>{{#nodata}}{{#str}} dash_empty_nodata, tool_tutor_follow {{/str}}{{/nodata}}{{^nodata}}{{#str}} dash_empty_category, tool_tutor_follow {{/str}}{{/nodata}}</p>
+    </div>
+    {{/empty}}
+
+    {{^empty}}
+    <div class="tfd-kpis-host">
+    <section class="tfd-kpis" aria-label="{{#str}} dash_kpis, tool_tutor_follow {{/str}}">
+        {{#tiles}}
+        <article class="tfd-card tfd-kpi" data-kpi="{{key}}">
+            <div class="tfd-kpi-head">
+                <h4 class="tfd-kpi-label">{{label}}</h4>
+                <span class="tfd-kpi-icon" aria-hidden="true"><i class="fa {{icon}}"></i></span>
+            </div>
+            <p class="tfd-kpi-value">{{value}}</p>
+            <p class="tfd-kpi-hint">{{hint}}</p>
+            {{#statuslabel}}
+            <div class="tfd-kpi-foot">
+                <span class="tfd-status tfd-status-{{status}}">
+                    <i class="fa {{statusicon}}" aria-hidden="true"></i>{{statuslabel}}
+                </span>
+            </div>
+            {{/statuslabel}}
+        </article>
+        {{/tiles}}
+    </section>
+    </div>
+
+    <section class="tfd-grid tfd-grid-wide">
+        <article class="tfd-card" data-chart="pending">
+            <header class="tfd-card-head">
+                <div>
+                    <h4 class="tfd-card-title">{{#str}} dash_card_pending, tool_tutor_follow {{/str}}</h4>
+                    <p class="tfd-card-sub">{{#str}} dash_card_pending_sub, tool_tutor_follow {{/str}}</p>
+                </div>
+                {{> tool_tutor_follow/dashboard_card_tools }}
+            </header>
+            <div class="tfd-chart tfd-chart-tall" data-region="chart"><canvas role="img"></canvas></div>
+            <div class="tfd-table-view" data-region="table" hidden></div>
+        </article>
+        <article class="tfd-card" data-chart="turnaround">
+            <header class="tfd-card-head">
+                <div>
+                    <h4 class="tfd-card-title">{{#str}} dash_card_turnaround, tool_tutor_follow {{/str}}</h4>
+                    <p class="tfd-card-sub">{{#str}} dash_card_turnaround_sub, tool_tutor_follow {{/str}}</p>
+                </div>
+                {{> tool_tutor_follow/dashboard_card_tools }}
+            </header>
+            <div class="tfd-chart tfd-chart-tall" data-region="chart"><canvas role="img"></canvas></div>
+            <div class="tfd-table-view" data-region="table" hidden></div>
+        </article>
+    </section>
+
+    <section class="tfd-grid tfd-grid-three">
+        <article class="tfd-card" data-chart="access">
+            <header class="tfd-card-head">
+                <div>
+                    <h4 class="tfd-card-title">{{#str}} dash_card_access, tool_tutor_follow {{/str}}</h4>
+                    <p class="tfd-card-sub">{{#str}} dash_card_access_sub, tool_tutor_follow, {{inactivitydays}} {{/str}}</p>
+                </div>
+                {{> tool_tutor_follow/dashboard_card_tools }}
+            </header>
+            <div class="tfd-chart" data-region="chart"><canvas role="img"></canvas></div>
+            <div class="tfd-table-view" data-region="table" hidden></div>
+        </article>
+        <article class="tfd-card" data-chart="grades">
+            <header class="tfd-card-head">
+                <div>
+                    <h4 class="tfd-card-title">{{#str}} dash_card_grades, tool_tutor_follow {{/str}}</h4>
+                    <p class="tfd-card-sub" data-region="subtitle">{{#str}} dash_card_grades_sub, tool_tutor_follow {{/str}}</p>
+                </div>
+                {{> tool_tutor_follow/dashboard_card_tools }}
+            </header>
+            <div class="tfd-chart" data-region="chart"><canvas role="img"></canvas></div>
+            <div class="tfd-table-view" data-region="table" hidden></div>
+        </article>
+        <article class="tfd-card" data-chart="feedback">
+            <header class="tfd-card-head">
+                <div>
+                    <h4 class="tfd-card-title">{{#str}} dash_card_feedback, tool_tutor_follow {{/str}}</h4>
+                    <p class="tfd-card-sub">{{#str}} dash_card_feedback_sub, tool_tutor_follow {{/str}}</p>
+                </div>
+            </header>
+            <div class="tfd-status-blocks" data-region="chart"></div>
+        </article>
+    </section>
+
+    <section class="tfd-card tfd-detail" data-region="detail" aria-label="{{#str}} dash_detail, tool_tutor_follow {{/str}}">
+        <header class="tfd-card-head">
+            <div>
+                <h4 class="tfd-card-title">{{#str}} dash_detail, tool_tutor_follow {{/str}}</h4>
+                <p class="tfd-card-sub">{{#str}} dash_detail_sub, tool_tutor_follow {{/str}}</p>
+            </div>
+        </header>
+        <div class="tfd-tabs" role="tablist" aria-label="{{#str}} dash_detail, tool_tutor_follow {{/str}}">
+            <button type="button" role="tab" id="{{uniqid}}-tab-teachers" aria-controls="{{uniqid}}-panel-teachers" aria-selected="true" data-tab="teachers">
+                {{#str}} dash_tab_teachers, tool_tutor_follow {{/str}} <span class="tfd-count" data-count="teachers"></span>
+            </button>
+            <button type="button" role="tab" id="{{uniqid}}-tab-courses" aria-controls="{{uniqid}}-panel-courses" aria-selected="false" tabindex="-1" data-tab="courses">
+                {{#str}} dash_tab_courses, tool_tutor_follow {{/str}} <span class="tfd-count" data-count="courses"></span>
+            </button>
+        </div>
+        <div role="tabpanel" id="{{uniqid}}-panel-teachers" aria-labelledby="{{uniqid}}-tab-teachers" data-panel="teachers"></div>
+        <div role="tabpanel" id="{{uniqid}}-panel-courses" aria-labelledby="{{uniqid}}-tab-courses" data-panel="courses" hidden></div>
+    </section>
+
+    <p class="tfd-footnote">{{#str}} dash_footnote, tool_tutor_follow, {{inactivitydays}} {{/str}}</p>
+    {{/empty}}
+
+    <script type="application/json" data-region="payload">{{{json}}}</script>
+</div>

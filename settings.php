@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die;
 
 if ($hassiteconfig) {
     /**
-     * Agregar un enlace en la categoría de "Usuarios" en el administrador.
+     * Add a link to the "Users" category in site administration.
      */
     $ADMIN->add('users', new admin_externalpage(
         'tool_tutor_follow',

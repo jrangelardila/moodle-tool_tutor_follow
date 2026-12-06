@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Scheduled task that deletes the reports older than the configured days.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -25,6 +25,9 @@
 
 namespace tool_tutor_follow\task;
 
+/**
+ * Scheduled task that deletes the reports older than the configured days.
+ */
 class delete_reports extends \core\task\scheduled_task
 {
 

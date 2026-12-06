@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,20 +12,21 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Version metadata for the repository_pluginname plugin.
+ * Base class of the follow-up reports.
  *
  * @package   tool_tutor_follow
- * @copyright 2026, author_fullname <author_link>
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright 2026 Jhon Rangel <jrangelardila@gmail.com>
+ * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace tool_tutor_follow\report;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Base class of the follow-up reports.
+ */
 class report_base
 {
     /**
@@ -50,12 +51,12 @@ class report_base
     public function __construct() {}
 
     /**
-     * Indica si debe omitirse el filtro de fecha de vencimiento.
+     * Whether the due date filter must be skipped.
      *
-     * Un valor negativo en days_limit_grading significa "todos los pendientes":
-     * se desactiva la ventana de vencidas y entran también las actividades sin
-     * fecha de entrega, igual que hacen el bloque y las tareas adhoc. Con
-     * valores positivos se mantiene el comportamiento de siempre.
+     * A negative value in days_limit_grading means "all pending items": the overdue
+     * window is disabled and activities without a due date are included too, just
+     * like the block and the adhoc tasks do. With positive values the usual
+     * behaviour is kept.
      *
      * @return bool
      * @throws \dml_exception

@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,14 +12,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Version metadata for the repository_pluginname plugin.
+ * Report of the activities with submissions pending grading beyond their due date.
  *
  * @package   tool_tutor_follow
- * @copyright 2026, jrangelardila <jrangelardila@gmail.com>
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright 2026 Jhon Rangel <jrangelardila@gmail.com>
+ * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace tool_tutor_follow\report;
@@ -30,7 +30,9 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/admin/tool/tutor_follow/lib.php');
 
-
+/**
+ * Report of the activities with submissions pending grading beyond their due date.
+ */
 class overdue_activities extends report_base
 {
 
@@ -147,8 +149,8 @@ ORDER BY c.fullname, cs.section, a.name
                 'courseid' => $row->courseid,
             ]);
 
-            // Calificada por el módulo o por el libro de calificaciones: poner la
-            // nota en la libreta no escribe en assign_grades, sólo en grade_grades.
+            // Graded through the module or through the gradebook: setting the grade
+            // in the gradebook does not write to assign_grades, only to grade_grades.
             $graded = $DB->count_records_sql("
         SELECT COUNT(DISTINCT s.id)
         FROM {assign_submission} s
@@ -218,7 +220,7 @@ ORDER BY c.fullname, cs.section, a.name
             $class->url = (new \moodle_url('/mod/assign/view.php', ['id' => $row->moduleid]))->out(false);
 
             $data[] = $class;
-            $this->append_to_course_group($grouped, $row->courseid, $row->tutorid, $class);
+            $this->append_to_course_group($grouped, $row->courseid, $row->tutorid, (int)$row->course_categoryid, $class);
         }
 
         mtrace('Execute for forums (simplified version)...');
@@ -378,7 +380,7 @@ ORDER BY c.fullname, cs.section, f.name
             ))->out(false);
 
             $data[] = $class;
-            $this->append_to_course_group($grouped, $forum->courseid, $forum->tutorid, $class);
+            $this->append_to_course_group($grouped, $forum->courseid, $forum->tutorid, (int)$forum->course_categoryid, $class);
         }
 
         $records = [];
@@ -386,6 +388,7 @@ ORDER BY c.fullname, cs.section, f.name
             $record = new \stdClass();
             $record->status = 0;
             $record->authorid = $group->tutorid;
+            $record->categoryid = $group->categoryid;
             $record->title = get_string('title_report_overdue_activities', 'tool_tutor_follow');
             $record->description = $this->build_course_description($group);
             $record->cc_email = $cc_default;
@@ -412,10 +415,11 @@ ORDER BY c.fullname, cs.section, f.name
      * @param array $grouped
      * @param int $courseid
      * @param int $tutorid
+     * @param int $categoryid Category of the course.
      * @param \stdClass $class
      * @return void
      */
-    private function append_to_course_group(array &$grouped, $courseid, $tutorid, \stdClass $class)
+    private function append_to_course_group(array &$grouped, $courseid, $tutorid, int $categoryid, \stdClass $class)
     {
         $key = (string) $courseid;
         if (!isset($grouped[$key])) {
@@ -424,6 +428,7 @@ ORDER BY c.fullname, cs.section, f.name
             $group->coursename = $class->coursename;
             $group->shortname = $class->shortname;
             $group->category_course = $class->category_course;
+            $group->categoryid = $categoryid;
             $group->summary = $class->summary;
             $group->activities = [];
             $grouped[$key] = $group;

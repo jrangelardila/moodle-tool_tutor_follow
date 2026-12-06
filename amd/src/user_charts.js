@@ -1,4 +1,4 @@
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -11,15 +11,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * User detail charts for tool_tutor_follow.
  *
  * @module     tool_tutor_follow/user_charts
- * @package
- * @copyright  2025 Jhon Rangel Ardila
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright  2025 Jhon Rangel <jrangelardila@gmail.com>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 define(['core/chartjs'], function(Chart) {
     'use strict';
@@ -66,15 +65,20 @@ define(['core/chartjs'], function(Chart) {
      * @returns {string} HTML table markup.
      */
     function buildHtmlTable(headers, rows) {
+        var esc = function(value) {
+            var div = document.createElement('div');
+            div.textContent = value === null || value === undefined ? '' : String(value);
+            return div.innerHTML;
+        };
         var html = '<table class="dtl-tbl" style="width:100%"><thead><tr>';
         headers.forEach(function(h) {
-            html += '<th>' + h + '</th>';
+            html += '<th>' + esc(h) + '</th>';
         });
         html += '</tr></thead><tbody>';
         rows.forEach(function(row) {
             html += '<tr>';
             row.forEach(function(cell) {
-                html += '<td>' + cell + '</td>';
+                html += '<td>' + esc(cell) + '</td>';
             });
             html += '</tr>';
         });

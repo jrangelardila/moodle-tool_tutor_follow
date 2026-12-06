@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="admin/tool/tutor_follow/db" VERSION="20260213" COMMENT="XMLDB file for Moodle admin/tool/tutor_follow"
+<XMLDB PATH="admin/tool/tutor_follow/db" VERSION="20261204" COMMENT="XMLDB file for Moodle admin/tool/tutor_follow"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
 >
@@ -27,10 +27,14 @@
         <FIELD NAME="cco_email" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Time when its created the report"/>
         <FIELD NAME="lasupdated" TYPE="int" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Time of the last updated the report"/>
+        <FIELD NAME="categoryid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Course category of the report (null: reports created by hand or before this field)"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
       </KEYS>
+      <INDEXES>
+        <INDEX NAME="categoryid" UNIQUE="false" FIELDS="categoryid"/>
+      </INDEXES>
     </TABLE>
   </TABLES>
 </XMLDB>

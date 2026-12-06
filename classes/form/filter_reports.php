@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,14 +12,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Version metadata for the repository_pluginname plugin.
+ * Filter form of the generated reports list.
  *
- * @package   repository_pluginname
- * @copyright 2026, author_fullname <author_link>
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @package   tool_tutor_follow
+ * @copyright 2026 Jhon Rangel <jrangelardila@gmail.com>
+ * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace tool_tutor_follow\form;
@@ -27,8 +27,9 @@ namespace tool_tutor_follow\form;
 use cache;
 use moodleform;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Filter form of the generated reports list.
+ */
 class filter_reports extends moodleform
 {
     public function __construct($action = null, $customdata = null, $method = 'post', $target = '', $attributes = null, $editable = true, $ajaxformdata = null)
@@ -64,10 +65,10 @@ class filter_reports extends moodleform
 
         $mform->addElement('select', 'status', get_string('status', 'tool_tutor_follow'), $options);
 
-
         $data = json_decode(tool_tutor_follow_get_data('json_user_data', 'data_user'));
         $values = [];
-        foreach ($data->users as $user) {
+        // Without the teachers JSON (before the task first runs) the list stays empty.
+        foreach ($data->users ?? [] as $user) {
             $values[$user->id] = $user->firstname . " " . $user->lastname . " " . $user->idnumber . " " . $user->email;
         }
         $values[0] = "";

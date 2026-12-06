@@ -23,8 +23,6 @@
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Execute tool_tutor_follow upgrade from the given old version.
  *
@@ -90,6 +88,20 @@ function xmldb_tool_tutor_follow_upgrade($oldversion)
         // Adding keys to table tool_tutor_follow_issue.
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $dbman->create_table($table);
+    }
+
+    if ($oldversion < 2026120400) {
+        // Course category of each report, to send the reports of some categories only.
+        $table = new xmldb_table('tool_tutor_follow_report');
+        $field = new xmldb_field('categoryid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'lasupdated');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $index = new xmldb_index('categoryid', XMLDB_INDEX_NOTUNIQUE, ['categoryid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_plugin_savepoint(true, 2026120400, 'tool', 'tutor_follow');
     }
 
     return true;

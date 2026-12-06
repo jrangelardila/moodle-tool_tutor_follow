@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Dedication time of the users, calculated by block_dedication.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -25,11 +25,11 @@
 
 namespace tool_tutor_follow\local;
 
-defined('MOODLE_INTERNAL') || die();
-
 use block_dedication\lib\manager;
 
-
+/**
+ * Dedication time of the users, calculated by block_dedication.
+ */
 class dedication_time extends manager
 {
 

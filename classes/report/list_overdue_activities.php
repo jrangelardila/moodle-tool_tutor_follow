@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,14 +12,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Version metadata for the repository_pluginname plugin.
+ * Detailed list of the activities with submissions not graded within the configured days.
  *
  * @package   tool_tutor_follow
- * @copyright 2026, jrangelardila <jrangelardila@gmail.com>
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright 2026 Jhon Rangel <jrangelardila@gmail.com>
+ * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace tool_tutor_follow\report;
@@ -30,7 +30,9 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/admin/tool/tutor_follow/lib.php');
 
-
+/**
+ * Detailed list of the activities with submissions not graded within the configured days.
+ */
 class list_overdue_activities extends report_base
 {
 
@@ -257,6 +259,7 @@ class list_overdue_activities extends report_base
                     'course' => $row->course_name,
                     'shortname' => $row->course_shortname,
                     'category_course' => tool_tutor_follow_get_category_path($row->course_categoryid),
+                    'categoryid' => (int)$row->course_categoryid,
                     'summary' => strip_tags($row->course_summary),
                     'activities' => []
                 ];
@@ -356,6 +359,7 @@ class list_overdue_activities extends report_base
             $record = new \stdClass();
             $record->status = 0;
             $record->authorid = $course_data['teacher_userid'];
+            $record->categoryid = $course_data['categoryid'];
             $record->title = get_string('title_report_list_overdue_activities', 'tool_tutor_follow');
             $record->description = $this->build_description($course_data, '', 'submissions');
             $record->cc_email = $cc_default;
@@ -667,6 +671,7 @@ class list_overdue_activities extends report_base
                     'course' => $row->course_name,
                     'shortname' => $row->course_shortname,
                     'category_course' => tool_tutor_follow_get_category_path($row->course_categoryid),
+                    'categoryid' => (int)$row->course_categoryid,
                     'summary' => strip_tags($row->course_summary),
                     'activities' => []
                 ];
@@ -760,6 +765,7 @@ class list_overdue_activities extends report_base
             $record = new \stdClass();
             $record->status = 0;
             $record->authorid = $course_data['teacher_userid'];
+            $record->categoryid = $course_data['categoryid'];
             $record->title = get_string('title_report_list_overdue_activities', 'tool_tutor_follow');
             $record->description = $this->build_description($course_data, '', 'posts');
             $record->cc_email = $cc_default;

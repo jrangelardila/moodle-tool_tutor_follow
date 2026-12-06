@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Scheduled task that collects the users with the configured role and the courses they are enrolled in.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -32,18 +32,41 @@ use tool_tutor_follow\adhoc\execute_data_course;
 use tool_tutor_follow\adhoc\execute_data_user;
 use user_picture;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . "/../../lib.php");
 require_once($CFG->dirroot . '/course/lib.php');
 
 /**
- * Traer los usuarios con el rol respectivo, y sus distintos cursos inscritos
+ * Fetch the users with the configured role, and the courses they are enrolled in
  */
 class data_user_tutor extends \core\task\scheduled_task
 {
+    /** @var array Types of the stored data: one record per user or per course. */
     const DATA_TYPE = [
         'USER' => 0,
-        'COURSE' => 1.
+        'COURSE' => 1,
     ];
+
+    /**
+     * Stored summary of a course (table tool_tutor_follow, type COURSE).
+     *
+     * The `type` column is TEXT: it cannot be compared through an array of conditions (in
+     * developer mode Moodle rejects it and the task fails), so sql_compare_text() is used. If
+     * for any reason there were more than one row for the course, the most recent one is
+     * returned, always the same one, instead of an arbitrary one.
+     *
+     * @param int $courseid
+     * @return stdClass|false The row, or false if the course has no summary yet.
+     */
+    public static function get_course_record(int $courseid) {
+        global $DB;
+        $records = $DB->get_records_select('tool_tutor_follow',
+            'instance_id = :instanceid AND ' . $DB->sql_compare_text('type') . ' = ' . $DB->sql_compare_text(':type'),
+            ['instanceid' => $courseid, 'type' => (string)self::DATA_TYPE['COURSE']],
+            'id DESC', '*', 0, 1);
+        return $records ? reset($records) : false;
+    }
 
     /**
      * @return \lang_string|string
@@ -74,8 +97,17 @@ class data_user_tutor extends \core\task\scheduled_task
         list($roles_sql, $roles_params) = $DB->get_in_or_equal($roles, SQL_PARAMS_NAMED, 'role');
         $params = array_merge($category_params, $roles_params);
 
+        // Only the user fields the plugin uses (name, picture, contact and the ones email_to_user()
+        // needs). Never u.*: the result is stored as JSON and returned by the web service, and u.*
+        // would include the password hash, the secret and the last IP address.
+        $userfields = implode(', ', array_map(fn($f) => 'u.' . $f, array_unique(array_merge(
+            \core_user\fields::get_picture_fields(),
+            \core_user\fields::get_name_fields(),
+            ['id', 'username', 'auth', 'email', 'mailformat', 'maildisplay', 'emailstop', 'idnumber',
+                'deleted', 'suspended', 'lastaccess', 'lang', 'timezone']
+        ))));
         $sql_users = "
-        SELECT DISTINCT u.*
+        SELECT DISTINCT {$userfields}
           FROM {user} u
           JOIN {role_assignments} ra ON ra.userid = u.id
           JOIN {context} ctx ON ctx.id = ra.contextid

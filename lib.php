@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Library functions of tool_tutor_follow.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -30,15 +30,15 @@ use tool_tutor_follow\local\report_teacher;
 use tool_tutor_follow\task\data_user_tutor;
 
 /**
- * Ruta completa de una categoría, no sólo su último tramo.
+ * Full path of a category, not just its last segment.
  *
- * Devuelve por ejemplo "2025-1/SEGUNDO MOMENTO" en vez de "SEGUNDO MOMENTO",
- * que es lo que se necesita para distinguir categorías con el mismo nombre
- * colgando de padres distintos. Se cachea en memoria porque los reportes
- * recorren muchas filas del mismo curso.
+ * Returns, for example, "2025-1/SEGUNDO MOMENTO" instead of "SEGUNDO MOMENTO",
+ * which is needed to tell apart categories with the same name under different
+ * parents. It is cached in memory because the reports go through many rows of
+ * the same course.
  *
  * @param int|string|null $categoryid
- * @return string Ruta separada por '/', o cadena vacía si no se resuelve.
+ * @return string Path separated by '/', or an empty string if it cannot be resolved.
  */
 function tool_tutor_follow_get_category_path($categoryid): string
 {
@@ -58,11 +58,11 @@ function tool_tutor_follow_get_category_path($categoryid): string
 }
 
 /**
- * Descarta la traza de los reportes.
+ * Discards the reports' trace output.
  *
- * Los reportes llaman a mtrace() para el log del cron. En una petición web
- * mtrace() hace echo directo, así que sin esto la página se llenaría de
- * cientos de líneas de traza antes de la redirección.
+ * The reports call mtrace() for the cron log. In a web request mtrace() echoes
+ * directly, so without this the page would fill up with hundreds of trace
+ * lines before the redirect.
  *
  * @param string $string
  * @param string $eol
@@ -73,13 +73,13 @@ function tool_tutor_follow_mtrace_discard($string, $eol = "\n")
 }
 
 /**
- * Vacía la tabla de reportes y vuelve a ejecutar los reportes habilitados.
+ * Empties the reports table and runs the enabled reports again.
  *
- * Es la misma ejecución que hace la tarea programada, pero a demanda y
- * precedida de un borrado, para renovar la información sin esperar al cron.
+ * It is the same run as the scheduled task, but on demand and preceded by a
+ * deletion, to refresh the information without waiting for cron.
  *
- * @return stdClass Con deleted (filas borradas), executed (reportes ejecutados)
- *                  y created (filas generadas).
+ * @return stdClass With deleted (rows deleted), executed (reports executed)
+ *                  and created (rows generated).
  * @throws dml_exception
  */
 function tool_tutor_follow_regenerate_reports(): stdClass
@@ -99,7 +99,7 @@ function tool_tutor_follow_regenerate_reports(): stdClass
     $roles = json_decode(get_config('tool_tutor_follow', 'roles'));
     $reports = json_decode(get_config('tool_tutor_follow', 'reports_enable'));
 
-    // En web se silencia la traza; por CLI se deja pasar para poder depurar.
+    // On the web the trace is silenced; on CLI it is kept so it can be debugged.
     $previouswrapper = $CFG->mtrace_wrapper ?? null;
     if (!CLI_SCRIPT) {
         $CFG->mtrace_wrapper = 'tool_tutor_follow_mtrace_discard';
@@ -149,6 +149,14 @@ function tool_tutor_follow_pluginfile($course, $cm, $context, $filearea, $args, 
         return false;
     }
 
+    // Only the images embedded in the report descriptions are served. They must stay public
+    // because they are shown in the report emails sent to teachers. The other areas
+    // ('data_user', 'reports') hold internal JSON with personal data: the plugin reads them
+    // straight from the file storage and they must never be downloadable through a URL.
+    if ($filearea !== 'description') {
+        return false;
+    }
+
     $itemid = array_shift($args);
 
     $filename = array_pop($args);
@@ -180,15 +188,15 @@ function tool_tutor_follow_print_bar($OUTPUT, $id, $options)
     ];
 
 
-    for ($i = 1; $i <= sizeof($options); $i++) {
-        $templatecontext["button" . $i . "url"] = new moodle_url("/admin/tool/tutor_follow/index.php?i=$i");
-        $templatecontext["button" . $i . "text"] = $options[$i - 1];
-
-        if ($i == $id) {
-            $templatecontext[$i . "classes"] = "btn btn-secondary border font-weight-bold";
-        } else {
-            $templatecontext[$i . "classes"] = "btn btn-primary font-weight-bold";
-        }
+    // $options is keyed by the tab number used in the "i" parameter.
+    $templatecontext['buttons'] = [];
+    foreach ($options as $i => $text) {
+        $templatecontext['buttons'][] = [
+            'url' => (new moodle_url('/admin/tool/tutor_follow/index.php', ['i' => $i]))->out(false),
+            'text' => $text,
+            'classes' => ((int)$i === (int)$id) ? 'btn btn-secondary border fw-bold' : 'btn btn-primary fw-bold',
+            'current' => (int)$i === (int)$id,
+        ];
     }
     echo $OUTPUT->render_from_template('tool_tutor_follow/menu', $templatecontext);
 }
@@ -220,7 +228,7 @@ function tool_tutor_follow_option1()
 }
 
 /**
- * Pintar la data en mustache
+ * Render the data with mustache
  * @param $data
  * @return void
  * @throws dml_exception
@@ -404,6 +412,7 @@ function tool_tutor_follow_option2()
         $form->create_adhocs_notified(
             weekstart: $data->week,
             weekend: strtotime('+6 days 23:59:59', $data->week),
+            categoryids: (array)($data->categories ?? []),
         );
     }
     $form->display();
@@ -588,6 +597,9 @@ function tool_tutor_follow_option3() {
             'description',
             $record->id
         );
+        // The description is stored as typed in the editor: clean it like any user HTML before output.
+        $description = format_text($description, FORMAT_HTML, ['context' => $context]);
+        $title = format_string($record->title, true, ['context' => $context]);
 
         $author = fullname($DB->get_record('user', ['id' => $record->authorid]));
 
@@ -604,6 +616,7 @@ function tool_tutor_follow_option3() {
             [
                 'type'             => 'button',
                 'class'            => 'btn btn-info btn-sm view-description-btn',
+                // Attribute escaped by html_writer and shown with textContent: the raw title is safe here.
                 'data-title'       => $record->title,
                 'data-description' => $description,
                 'title'            => get_string('viewdescription', 'tool_tutor_follow'),
@@ -613,8 +626,8 @@ function tool_tutor_follow_option3() {
         $row = [
             $checkbox,
             $report_teacher->statusoptions[$record->status],
-            html_writer::link($profileurl, $author, ['target' => '_blank']),
-            $record->title,
+            html_writer::link($profileurl, s($author), ['target' => '_blank']),
+            $title,
             shorten_text($description, 120),
             $viewdescbtn,
             $record->cc_email,
@@ -736,7 +749,7 @@ function tool_tutor_follow_get_data($name_file, $area)
 }
 
 /**
- * Return las time of the ejecution of task
+ * Return the last execution time of the task
  *
  * @param $taskname
  * @return string
@@ -759,7 +772,7 @@ function tool_tutor_follow_get_lastime_execution_task($taskname)
 }
 
 /**
- * Retornar la cantidad de estudiantes
+ * Return the number of students
  * @param $courseid
  * @return void
  * @throws \dml_exception
@@ -852,10 +865,7 @@ function tool_tutor_follow_details_table_course($courseid, $endtime)
 {
     global $OUTPUT, $DB, $PAGE;
 
-    $courseinfo = $DB->get_record("tool_tutor_follow", [
-        "instance_id" => $courseid,
-        "type" => data_user_tutor::DATA_TYPE['COURSE']
-    ]);
+    $courseinfo = data_user_tutor::get_course_record((int)$courseid);
 
     if (!$courseinfo) {
         return;
@@ -1005,9 +1015,10 @@ function tool_tutor_follow_details_table_course($courseid, $endtime)
     // ── Dedication times ──────────────────────────────────────────────────
     $data = json_decode(tool_tutor_follow_get_data('json_user_data', 'data_user'));
     $teachers = [];
-    foreach ($data->users as $user) {
+    // Without the teachers JSON (before the task first runs) there is no one to list.
+    foreach ($data->users ?? [] as $user) {
         $shortnameBuscado = $info->course->shortname;
-        $result = array_filter($user->cursos, function ($obj) use ($shortnameBuscado) {
+        $result = array_filter($user->cursos ?? [], function ($obj) use ($shortnameBuscado) {
             return isset($obj->shortname) && $obj->shortname === $shortnameBuscado;
         });
         if ($result) {
@@ -1263,10 +1274,7 @@ function tool_tutor_follow_details_table_user(int $userid, ?int $endtime): void
     $total_without_feedback  = 0;
 
     foreach ($user->cursos as $course) {
-        $rec = $DB->get_record('tool_tutor_follow', [
-            'instance_id' => $course->id,
-            'type'        => data_user_tutor::DATA_TYPE['COURSE'],
-        ]);
+        $rec = data_user_tutor::get_course_record((int)$course->id);
         if (!$rec) {
             continue;
         }

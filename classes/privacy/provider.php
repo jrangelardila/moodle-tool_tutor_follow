@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Privacy Subsystem implementation for tool_tutor_follow.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -25,10 +25,11 @@
 
 namespace tool_tutor_follow\privacy;
 
-defined('MOODLE_INTERNAL') || die();
-
 use core_privacy\local\metadata\null_provider;
 
+/**
+ * Privacy Subsystem implementation for tool_tutor_follow.
+ */
 class provider implements null_provider
 {
 

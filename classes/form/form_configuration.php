@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Configuration form of the plugin: categories, roles and reports.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -25,16 +25,18 @@
 
 namespace tool_tutor_follow\form;
 
-require_once($CFG->dirroot . '/user/lib.php');
-
 defined('MOODLE_INTERNAL') || die();
+
+require_once($CFG->dirroot . '/user/lib.php');
 
 use context_system;
 use core_course_category;
 
 require_once($CFG->libdir . '/formslib.php');
 
-
+/**
+ * Configuration form of the plugin: categories, roles and reports.
+ */
 class form_configuration extends \moodleform
 {
     /**
@@ -210,6 +212,9 @@ class form_configuration extends \moodleform
 
         $mform->addElement('submit', 'submitbutton', get_string('savechanges'));
 
+        // Refresh on demand: empties the reports table and runs them again, without
+        // waiting for the next cron run. It is a link and not a submit so that it
+        // does not get mixed up with saving the configuration.
         $regenerateurl = new \moodle_url('/admin/tool/tutor_follow/index.php', [
             'i' => 5,
             'action' => 'regenerate',
@@ -272,7 +277,6 @@ class form_configuration extends \moodleform
         set_config('cc_email_default', json_encode($this->get_data()->cc_email), 'tool_tutor_follow');
         \core\notification::success(get_string('savechanges', 'tool_tutor_follow'));
     }
-
 
     /**
      * Get all report classes

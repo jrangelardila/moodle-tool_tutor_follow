@@ -15,15 +15,13 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Detail page of the follow-up data of a course or a teacher.
  *
  * @package     tool_tutor_follow
  * @category    string
  * @copyright   2024 Jhon Rangel <jrangelardila@gmail.com>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
-global $DB;
 
 use tool_tutor_follow\task\data_user_tutor;
 
@@ -121,6 +119,7 @@ echo html_writer::tag('h2', get_string('hi', 'tool_tutor_follow') . fullname($US
 ]);
 
 tool_tutor_follow_print_bar($OUTPUT, 1, [
+    get_string('dash_tab', 'tool_tutor_follow'),
     get_string('grades', 'tool_tutor_follow'),
     get_string('send_reports', 'tool_tutor_follow'),
     get_string('reports', 'tool_tutor_follow'),

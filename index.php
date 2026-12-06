@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Main page of the teachers follow-up tool.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -41,7 +41,15 @@ $PAGE->requires->js_call_amd('tool_tutor_follow/div4', 'init');
 $PAGE->requires->js_call_amd('tool_tutor_follow/reports', 'add_report');
 $PAGE->requires->js_call_amd('tool_tutor_follow/select_reports', 'init');
 
-if ((int)optional_param('i', 1, PARAM_INT) === 3) {
+$option = optional_param('i', 0, PARAM_INT);
+
+if ($option === 0) {
+    // The dashboard stylesheet is static: the plugin version in the URL avoids a stale copy after updates.
+    $PAGE->requires->css(new moodle_url('/admin/tool/tutor_follow/dashboard.css',
+        ['v' => get_config('tool_tutor_follow', 'version') . '-' . filemtime(__DIR__ . '/dashboard.css')]));
+}
+
+if ($option === 3) {
     $PAGE->requires->js_call_amd('tool_tutor_follow/hide_footer', 'init');
 }
 
@@ -67,9 +75,8 @@ echo html_writer::tag('h2', get_string('hi', 'tool_tutor_follow') . " " . fullna
 ]);
 echo html_writer::tag('hr', '');
 
-$option = optional_param('i', 1, PARAM_TEXT);
-
 tool_tutor_follow_print_bar($OUTPUT, $option, [
+    get_string('dash_tab', 'tool_tutor_follow'),
     get_string('grades', 'tool_tutor_follow'),
     get_string('send_reports', 'tool_tutor_follow'),
     get_string('reports', 'tool_tutor_follow'),
@@ -77,12 +84,31 @@ tool_tutor_follow_print_bar($OUTPUT, $option, [
     get_string('settings', 'tool_tutor_follow'),
 ]);
 
-echo "<br><br><hr>";
+// The other tabs keep their spacing; the dashboard starts right below the tabs.
+if ($option !== 0) {
+    echo "<br><br><hr>";
+}
 echo html_writer::start_div("data-body");
 echo html_writer::end_div();
-echo "<hr>";
+if ($option !== 0) {
+    echo "<hr>";
+} else {
+    echo html_writer::div('', 'mb-3');
+}
 
 switch ($option) {
+    case 0:
+        $categoryid = optional_param('categoryid', 0, PARAM_INT);
+        if ($categoryid && !array_key_exists($categoryid, \tool_tutor_follow\local\dashboard::configured_categories())) {
+            $categoryid = 0;
+        }
+        $dashboard = new \tool_tutor_follow\local\dashboard($categoryid);
+        $page = new \tool_tutor_follow\output\dashboard_page($dashboard, $categoryid);
+        $templatecontext = $page->export_for_template($OUTPUT);
+        echo $OUTPUT->render_from_template('tool_tutor_follow/dashboard', $templatecontext);
+        $PAGE->requires->js_call_amd('tool_tutor_follow/dashboard', $templatecontext['empty'] ? 'initChrome' : 'init',
+            [$templatecontext['uniqid']]);
+        break;
     case 1:
         tool_tutor_follow_option1();
         break;

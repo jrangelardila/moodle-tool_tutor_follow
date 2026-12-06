@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,14 +12,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Report of submissions graded without feedback last week.
  *
  * @package   tool_tutor_follow
- * @copyright 2026 jrangelardila <jrangelardila@gmail.com>
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright 2026 Jhon Rangel <jrangelardila@gmail.com>
+ * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace tool_tutor_follow\report;
@@ -30,6 +30,9 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/../../lib.php');
 
+/**
+ * Report of submissions graded without feedback.
+ */
 class graded_without_feedback extends report_base
 {
     /**
@@ -382,6 +385,7 @@ class graded_without_feedback extends report_base
                 'course_name'      => $row->course_name,
                 'course_shortname' => $row->course_shortname,
                 'category_course'  => tool_tutor_follow_get_category_path($row->course_categoryid),
+                'categoryid'       => (int)$row->course_categoryid,
                 'course_summary'   => strip_tags((string)$row->course_summary),
                 'first_teacher_id' => $row->teacher_userid,
                 'rows'             => [],
@@ -409,6 +413,7 @@ class graded_without_feedback extends report_base
             $record = new \stdClass();
             $record->status = 0;
             $record->authorid = $course['first_teacher_id'];
+            $record->categoryid = $course['categoryid'];
             $record->title = get_string('title_report_graded_without_feedback', 'tool_tutor_follow');
             $record->description = $this->build_description($course, $table);
             $record->cc_email = $cc_default;

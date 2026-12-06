@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * External function that returns the follow-up data of a teacher.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -24,6 +24,8 @@
  */
 
 namespace tool_tutor_follow\external;
+
+defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . "/../../lib.php");
 
@@ -34,7 +36,9 @@ use core_external\external_api;
 
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
+/**
+ * External function that returns the follow-up data of a teacher.
+ */
 class get_external_api extends external_api
 {
 
@@ -89,7 +93,6 @@ class get_external_api extends external_api
 
         return json_encode($obj);
     }
-
 
     /**
      * Data returns

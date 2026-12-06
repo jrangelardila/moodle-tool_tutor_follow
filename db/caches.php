@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Plugin cache definitions are defined here.
  *
  * @package     tool_tutor_follow
  * @category    string

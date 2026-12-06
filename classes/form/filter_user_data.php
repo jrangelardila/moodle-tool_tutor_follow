@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Filter form of the teachers follow-up data, by category and teacher.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -25,11 +25,12 @@
 
 namespace tool_tutor_follow\form;
 
-defined('MOODLE_INTERNAL') || die();
-
 use cache;
 use core_course_category;
 
+/**
+ * Filter form of the teachers follow-up data, by category and teacher.
+ */
 class filter_user_data extends \moodleform
 {
     public function __construct($action = null, $customdata = null, $method = 'post', $target = '',
@@ -53,7 +54,8 @@ class filter_user_data extends \moodleform
 
         $data = json_decode(tool_tutor_follow_get_data('json_user_data', 'data_user'));
         $values = [];
-        foreach ($data->users as $user) {
+        // Without the teachers JSON (before the task first runs) the list stays empty.
+        foreach ($data->users ?? [] as $user) {
             $values[$user->id] = $user->firstname . " " . $user->lastname . " " . $user->idnumber . " " . $user->email;
         }
 

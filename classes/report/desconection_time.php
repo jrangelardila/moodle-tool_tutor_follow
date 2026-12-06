@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,14 +12,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Version metadata for the tool_tutor_follow plugin.
+ * Report of the teachers that have not accessed their courses within the configured time.
  *
  * @package   tool_tutor_follow
- * @copyright 2026, jrangelardila <jrangelardila@gmail.com>
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright 2026 Jhon Rangel <jrangelardila@gmail.com>
+ * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace tool_tutor_follow\report;
@@ -28,6 +28,9 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/admin/tool/tutor_follow/lib.php');
 
+/**
+ * Report of the teachers that have not accessed their courses within the configured time.
+ */
 class desconection_time extends report_base
 {
 
@@ -91,18 +94,20 @@ class desconection_time extends report_base
         ]);
         $records = $DB->get_records_sql($sql, $params);
         if (!$records) return;
+        // One report per teacher and course category, so that the reports can be sent by category.
         $usercourses = [];
         foreach ($records as $record) {
             $record->category_course = tool_tutor_follow_get_category_path($record->course_categoryid);
-            $usercourses[$record->userid][] = $record;
+            $usercourses[$record->userid . '-' . $record->course_categoryid][] = $record;
         }
         $elements = [];
         $cc_config = get_config('tool_tutor_follow', 'cc_email_default');
         $cc_default = $cc_config ? implode(',', json_decode($cc_config)) : '';
-        foreach ($usercourses as $userid => $courses) {
+        foreach ($usercourses as $courses) {
             $first = reset($courses);
             $element = new \stdClass();
-            $element->authorid = $userid;
+            $element->authorid = $first->userid;
+            $element->categoryid = (int)$first->course_categoryid;
             $element->title = get_string('title_report_desconection_time', 'tool_tutor_follow');
             $element->cc_email = $cc_default;
             $element->status = 0;

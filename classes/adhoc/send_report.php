@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Ad hoc task that emails a follow-up report.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -25,14 +25,17 @@
 
 namespace tool_tutor_follow\adhoc;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once($CFG->libdir . "/filelib.php");
 
 use core\task\adhoc_task;
 use core_user;
 use Horde\Socket\Client\Exception;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Ad hoc task that emails a follow-up report.
+ */
 class send_report extends adhoc_task
 {
 
@@ -554,6 +557,5 @@ class send_report extends adhoc_task
             return false;
         }
     }
-
 
 }

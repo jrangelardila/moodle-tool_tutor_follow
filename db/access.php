@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Plugin capabilities are defined here.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -27,6 +27,8 @@ defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
     'tool/tutor_follow:view' => [
+        // Shows teachers' personal data, sends report emails and changes the tool settings.
+        'riskbitmask' => RISK_PERSONAL | RISK_SPAM | RISK_CONFIG,
         'captype' => 'read',
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => [

@@ -1,0 +1,40 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_tutor_follow/dashboard_card_tools
+
+    @package   tool_tutor_follow
+    @copyright 2026 Jhon Rangel <jrangelardila@gmail.com>
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Buttons of a chart card: view as table and download as image.
+
+    Example context (json):
+    {}
+}}
+<div class="tfd-card-tools">
+    <button type="button" class="tfd-icon-btn" data-action="toggle-table" aria-pressed="false"
+            title="{{#str}} dash_show_table, tool_tutor_follow {{/str}}">
+        <i class="fa fa-table" aria-hidden="true"></i>
+        <span class="visually-hidden">{{#str}} dash_show_table, tool_tutor_follow {{/str}}</span>
+    </button>
+    <button type="button" class="tfd-icon-btn" data-action="download-png"
+            title="{{#str}} dash_download_png, tool_tutor_follow {{/str}}">
+        <i class="fa fa-image" aria-hidden="true"></i>
+        <span class="visually-hidden">{{#str}} dash_download_png, tool_tutor_follow {{/str}}</span>
+    </button>
+</div>

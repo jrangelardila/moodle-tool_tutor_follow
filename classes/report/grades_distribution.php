@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,12 +12,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
+ * Report of how the teachers distributed their grades across the activities.
+ *
  * @package   tool_tutor_follow
- * @copyright 2026, jrangelardila <jrangelardila@gmail.com>
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @copyright 2026 Jhon Rangel <jrangelardila@gmail.com>
+ * @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace tool_tutor_follow\report;
@@ -28,7 +30,9 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/admin/tool/tutor_follow/lib.php');
 
-
+/**
+ * Report of how the teachers distributed their grades across the activities.
+ */
 class grades_distribution extends report_base
 {
 
@@ -187,7 +191,7 @@ ORDER BY c.fullname, cs.section, a.name
             }
 
             $data[] = $class;
-            $this->append_to_group($grouped, $row->tutorid, $row->courseid, $class);
+            $this->append_to_group($grouped, $row->tutorid, $row->courseid, (int)$row->course_categoryid, $class);
         }
 
         mtrace('Execute for forums...');
@@ -306,7 +310,7 @@ ORDER BY c.fullname, cs.section, f.name
             }
 
             $data[] = $class;
-            $this->append_to_group($grouped, $forum->tutorid, $forum->courseid, $class);
+            $this->append_to_group($grouped, $forum->tutorid, $forum->courseid, (int)$forum->course_categoryid, $class);
         }
 
         $records = [];
@@ -314,6 +318,7 @@ ORDER BY c.fullname, cs.section, f.name
             $record = new \stdClass();
             $record->status = 0;
             $record->authorid = $group->tutorid;
+            $record->categoryid = $group->categoryid;
             $record->title = get_string('title_report_grades_distribution', 'tool_tutor_follow');
             $record->description = $this->build_course_description($group);
             $record->cc_email = $cc_default;
@@ -357,10 +362,11 @@ ORDER BY c.fullname, cs.section, f.name
      * @param array $grouped
      * @param int $tutorid
      * @param int $courseid
+     * @param int $categoryid Category of the course.
      * @param \stdClass $class
      * @return void
      */
-    private function append_to_group(array &$grouped, $tutorid, $courseid, \stdClass $class)
+    private function append_to_group(array &$grouped, $tutorid, $courseid, int $categoryid, \stdClass $class)
     {
         $key = (string) $courseid;
         if (!isset($grouped[$key])) {
@@ -371,6 +377,7 @@ ORDER BY c.fullname, cs.section, f.name
             $group->coursename = $class->coursename;
             $group->shortname = $class->shortname;
             $group->category_course = $class->category_course;
+            $group->categoryid = $categoryid;
             $group->summary = $class->summary;
             $group->activities = [];
             $grouped[$key] = $group;

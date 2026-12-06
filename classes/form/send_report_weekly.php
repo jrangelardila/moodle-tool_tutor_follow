@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin strings are defined here.
+ * Form to send the reports of a week, optionally filtered by course category.
  *
  * @package     tool_tutor_follow
  * @category    string
@@ -25,8 +25,9 @@
 
 namespace tool_tutor_follow\form;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Form to send the reports of a week, optionally filtered by course category.
+ */
 class send_report_weekly extends \moodleform
 {
 
@@ -50,6 +51,15 @@ class send_report_weekly extends \moodleform
         $mform->setType('week', PARAM_INT);
         $mform->setDefault('week', $this->get_current_week_timestamp());
         $mform->addRule('week', get_string('required'), 'required', null, 'client');
+
+        // Course categories (the ones configured in the tool). None selected: every report of the week.
+        $mform->addElement('autocomplete', 'categories', get_string('sendreport_categories', 'tool_tutor_follow'),
+            \tool_tutor_follow\local\dashboard::configured_categories(), [
+                'multiple' => true,
+                'noselectionstring' => get_string('sendreport_allcategories', 'tool_tutor_follow'),
+            ]);
+        $mform->setType('categories', PARAM_INT);
+        $mform->addHelpButton('categories', 'sendreport_categories', 'tool_tutor_follow');
 
         $alerthtml = \html_writer::div(
             \html_writer::tag('i', '', ['class' => 'fa fa-exclamation-triangle mr-2']) .
@@ -131,16 +141,38 @@ class send_report_weekly extends \moodleform
         if (isset($data['week']) && $data['week'] < 0) {
             $errors['week'] = get_string('invalidweek', 'tool_tutor_follow');
         }
+        // The submitted value, not the exported one: the autocomplete drops unknown options, and a category
+        // dropped that way would leave the filter empty and send the reports of every category.
+        $configured = \tool_tutor_follow\local\dashboard::configured_categories();
+        $submitted = (array)($this->_form->getSubmitValue('categories') ?? []);
+        foreach ($submitted as $categoryid) {
+            if ((int)$categoryid === 0) {
+                continue; // The hidden "_qf__force_multiselect_submission" value, cleaned as PARAM_INT.
+            }
+            if (!array_key_exists((int)$categoryid, $configured)) {
+                $errors['categories'] = get_string('sendreport_invalidcategory', 'tool_tutor_follow');
+                break;
+            }
+        }
 
         return $errors;
     }
 
-    public function create_adhocs_notified($weekstart, $weekend)
+    /**
+     * Queue the sending of the pending reports of a week.
+     *
+     * @param int $weekstart
+     * @param int $weekend
+     * @param int[] $categoryids Course categories to send (empty: every report, with or without category).
+     *     Reports without category (created by hand or before the field existed) are only sent without this filter.
+     * @return void
+     */
+    public function create_adhocs_notified($weekstart, $weekend, array $categoryids = [])
     {
         global $DB;
 
         $sql = "SELECT * FROM {tool_tutor_follow_report}
-            WHERE lasupdated >= :weekstart 
+            WHERE lasupdated >= :weekstart
             AND lasupdated <= :weekend
             AND status=0";
 
@@ -148,6 +180,13 @@ class send_report_weekly extends \moodleform
             'weekstart' => $weekstart,
             'weekend' => $weekend
         ];
+
+        $categoryids = array_values(array_unique(array_filter(array_map('intval', $categoryids))));
+        if ($categoryids) {
+            [$insql, $inparams] = $DB->get_in_or_equal($categoryids, SQL_PARAMS_NAMED, 'cat');
+            $sql .= " AND categoryid {$insql}";
+            $params += $inparams;
+        }
 
         $records = $DB->get_records_sql($sql, $params);
         foreach ($records as $record) {
